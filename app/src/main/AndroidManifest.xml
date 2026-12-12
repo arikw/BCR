@@ -28,6 +28,11 @@
     <uses-permission
         android:name="android.permission.CAPTURE_VOICE_COMMUNICATION_OUTPUT"
         tools:ignore="ProtectedPermissions" />
+    <!-- Android 16+ (flag concurrent_audio_record_bypass_permission): without this, the mic capture
+         is silenced while the VoIP app holds the mic. Also signature|privileged and allowlisted. -->
+    <uses-permission
+        android:name="android.permission.BYPASS_CONCURRENT_RECORD_AUDIO_RESTRICTION"
+        tools:ignore="ProtectedPermissions" />
     <uses-permission android:name="android.permission.READ_CONTACTS" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE"
         tools:ignore="ForegroundServicesPolicy" />
