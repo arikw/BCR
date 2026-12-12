@@ -170,6 +170,8 @@ class RecorderThread(
     // Mix two sources (VoIP mic + far end) into one mono channel instead of stereo.
     private val downmix: Boolean
     private val channelCount: Int
+    // Gain for the raw mic channel (channel 0) of VoIP recordings.
+    private val micAgc: MicAgc?
 
     init {
         Log.i(tag, "Created thread for call: $parentCall")
@@ -193,6 +195,11 @@ class RecorderThread(
         downmix = sources.size == 2 && sources[1] == VoipCapture.SOURCE_VOIP_DOWNLINK &&
                 !prefs.voipSplitSides
         channelCount = if (downmix) 1 else sources.size
+        micAgc = if (sources.size == 2 && sources[1] == VoipCapture.SOURCE_VOIP_DOWNLINK) {
+            MicAgc(sampleRate.toInt())
+        } else {
+            null
+        }
     }
 
     fun onCallDetailsChanged(call: Call, details: Call.Details) {
@@ -766,6 +773,7 @@ class RecorderThread(
 
             val interleaveBegin = System.nanoTime()
             buffersFlushed = interleaveChannels(buffersIn, bufferOut, isCancelled)
+            micAgc?.process(bufferOut, 0, audioRecords.size)
             if (downmix) {
                 downmixStereoToMono(bufferOut)
             }
