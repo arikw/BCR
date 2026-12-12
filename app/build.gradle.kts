@@ -278,9 +278,7 @@ androidComponents.onVariants { variant ->
             props["author"] = "chenxiaolong"
             props["description"] = "Basic Call Recorder"
 
-            if (variant.name == "release") {
-                props["updateJson"] = "${projectUrl}/raw/${releaseMetadataBranch}/app/magisk/updates/${variant.name}/info.json"
-            }
+            // Fork: no updateJson. Upstream's would make Magisk offer upstream BCR as an update.
 
             outputFile.get().asFile.writeText(
                 props.map { "${it.key}=${it.value}" }.joinToString("\n"))
