@@ -123,7 +123,9 @@ android {
     buildToolsVersion = "37.0.0"
 
     defaultConfig {
-        applicationId = "com.chiller3.bcr"
+        // Fork: own package name, so it never collides with upstream BCR. The code keeps namespace
+        // com.chiller3.bcr to make merging upstream releases easy.
+        applicationId = "net.wzmn.bcr"
         minSdk = 28
         targetSdk = 37
         versionCode = gitVersionCode
@@ -156,7 +158,10 @@ android {
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
 
-            signingConfig = signingConfigs.getByName("release")
+            // Fork: without RELEASE_KEYSTORE, build an unsigned APK (we sign it separately).
+            if (System.getenv("RELEASE_KEYSTORE") != null) {
+                signingConfig = signingConfigs.getByName("release")
+            }
         }
     }
     compileOptions {
