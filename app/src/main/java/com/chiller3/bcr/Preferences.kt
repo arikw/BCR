@@ -49,6 +49,7 @@ class Preferences(initialContext: Context) {
         private const val PREF_MIN_DURATION = "min_duration"
         private const val PREF_WRITE_METADATA = "write_metadata"
         private const val PREF_RECORD_TELECOM_APPS = "record_telecom_apps"
+        private const val PREF_VOIP_SPLIT_SIDES = "voip_split_sides"
         private const val PREF_RECORD_DIALING_STATE = "record_dialing_state"
         private const val PREF_NOTIFICATION_OPEN_DIR = "notification_open_dir"
         private const val PREF_NEXT_NOTIFICATION_ID = "next_notification_id"
@@ -402,9 +403,18 @@ class Preferences(initialContext: Context) {
         set(enabled) = prefs.edit { putBoolean(PREF_WRITE_METADATA, enabled) }
 
     /** Whether to record calls from telecom-integrated apps. */
+    // Fork: on by default, since recording VoIP (eg. WhatsApp) calls is the point of this fork.
     var recordTelecomApps: Boolean
-        get() = prefs.getBoolean(PREF_RECORD_TELECOM_APPS, false)
+        get() = prefs.getBoolean(PREF_RECORD_TELECOM_APPS, true)
         set(enabled) = prefs.edit { putBoolean(PREF_RECORD_TELECOM_APPS, enabled) }
+
+    /**
+     * For VoIP calls: record each side in its own stereo channel (left: this phone's microphone,
+     * right: the other side). When off, both sides are mixed into one mono channel.
+     */
+    var voipSplitSides: Boolean
+        get() = prefs.getBoolean(PREF_VOIP_SPLIT_SIDES, true)
+        set(enabled) = prefs.edit { putBoolean(PREF_VOIP_SPLIT_SIDES, enabled) }
 
     /** Whether to start recording as soon as a call enters the DIALING state. */
     var recordDialingState: Boolean

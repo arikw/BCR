@@ -41,6 +41,7 @@ import com.chiller3.bcr.output.Retention
 import com.chiller3.bcr.rule.RecordRule
 import kotlinx.serialization.json.Json
 import java.nio.ByteBuffer
+import java.nio.ByteOrder
 import java.time.Duration
 import java.util.concurrent.atomic.AtomicReference
 import kotlin.math.max
@@ -166,6 +167,9 @@ class RecorderThread(
 
     // Sources
     private val sources: Array<Int>
+    // Mix two sources (VoIP mic + far end) into one mono channel instead of stereo.
+    private val downmix: Boolean
+    private val channelCount: Int
 
     init {
         Log.i(tag, "Created thread for call: $parentCall")
@@ -186,6 +190,9 @@ class RecorderThread(
         } else {
             savedFormat.audioSource.sources
         }
+        downmix = sources.size == 2 && sources[1] == VoipCapture.SOURCE_VOIP_DOWNLINK &&
+                !prefs.voipSplitSides
+        channelCount = if (downmix) 1 else sources.size
     }
 
     fun onCallDetailsChanged(call: Call, details: Call.Details) {
@@ -640,7 +647,7 @@ class RecorderThread(
                 val container = format.getContainer(pfd.fileDescriptor)
 
                 try {
-                    val mediaFormat = format.getMediaFormat(sources.size, sampleRate, formatParam)
+                    val mediaFormat = format.getMediaFormat(channelCount, sampleRate, formatParam)
                     val encoder = format.getEncoder(mediaFormat, container)
 
                     try {
@@ -696,7 +703,7 @@ class RecorderThread(
         var wasEverHolding = false
         var wasReadSamplesError = false
         var wasPureSilence = true
-        val frameSize = BYTES_PER_SAMPLE * audioRecords.size
+        val frameSize = BYTES_PER_SAMPLE * channelCount
 
         // Use a slightly larger buffer to reduce the chance of problems under load.
         val factor = 2
@@ -759,6 +766,9 @@ class RecorderThread(
 
             val interleaveBegin = System.nanoTime()
             buffersFlushed = interleaveChannels(buffersIn, bufferOut, isCancelled)
+            if (downmix) {
+                downmixStereoToMono(bufferOut)
+            }
             val nWritten = bufferOut.limit()
             val interleaveElapsed = System.nanoTime() - interleaveBegin
 
@@ -850,6 +860,18 @@ class RecorderThread(
 
     companion object {
         private const val PHONE_PACKAGE = "com.android.phone"
+
+        /** Mix interleaved 16-bit stereo in [buf] (position 0 to limit) into mono, in place. */
+        private fun downmixStereoToMono(buf: ByteBuffer) {
+            // PCM samples are little-endian; bufferOut itself only ever copies them byte for byte.
+            val le = buf.duplicate().order(ByteOrder.LITTLE_ENDIAN)
+            val frames = buf.limit() / 4
+            for (i in 0 until frames) {
+                val sum = le.getShort(4 * i) + le.getShort(4 * i + 2)
+                le.putShort(2 * i, sum.coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt()).toShort())
+            }
+            buf.limit(frames * 2)
+        }
         private const val CHANNEL_CONFIG = AudioFormat.CHANNEL_IN_MONO
         private const val ENCODING = AudioFormat.ENCODING_PCM_16BIT
         const val BYTES_PER_SAMPLE = 2

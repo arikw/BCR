@@ -71,6 +71,7 @@ fun SettingsScreen(viewModel: SettingsViewModel = viewModel()) {
     val minDuration = remember(reloadPrefs) { prefs.minDuration }
     val writeMetadata = remember(reloadPrefs) { prefs.writeMetadata }
     val recordTelecomApps = remember(reloadPrefs) { prefs.recordTelecomApps }
+    val voipSplitSides = remember(reloadPrefs) { prefs.voipSplitSides }
     val recordDialingState = remember(reloadPrefs) { prefs.recordDialingState }
     val notificationOpenDir = remember(reloadPrefs) { prefs.notificationOpenDir }
     val showLauncherIcon = remember(reloadPrefs) { prefs.showLauncherIcon }
@@ -134,6 +135,7 @@ fun SettingsScreen(viewModel: SettingsViewModel = viewModel()) {
             minDuration = minDuration,
             writeMetadata = writeMetadata,
             recordTelecomApps = recordTelecomApps,
+            voipSplitSides = voipSplitSides,
             recordDialingState = recordDialingState,
             notificationOpenDir = notificationOpenDir,
             showLauncherIcon = showLauncherIcon,
@@ -174,6 +176,10 @@ fun SettingsScreen(viewModel: SettingsViewModel = viewModel()) {
             },
             onRecordTelecomAppsChange = { enabled ->
                 prefs.recordTelecomApps = enabled
+                reloadPrefs++
+            },
+            onVoipSplitSidesChange = { enabled ->
+                prefs.voipSplitSides = enabled
                 reloadPrefs++
             },
             onRecordDialingStateChange = { enabled ->
@@ -231,6 +237,7 @@ private fun SettingsContent(
     minDuration: Int,
     writeMetadata: Boolean,
     recordTelecomApps: Boolean,
+    voipSplitSides: Boolean,
     recordDialingState: Boolean,
     notificationOpenDir: Boolean,
     showLauncherIcon: Boolean,
@@ -244,6 +251,7 @@ private fun SettingsContent(
     onMinDurationChange: (Int) -> Unit,
     onWriteMetadataChange: (Boolean) -> Unit,
     onRecordTelecomAppsChange: (Boolean) -> Unit,
+    onVoipSplitSidesChange: (Boolean) -> Unit,
     onRecordDialingStateChange: (Boolean) -> Unit,
     onNotificationOpenDirChange: (Boolean) -> Unit,
     onShowLauncherIconChange: (Boolean) -> Unit,
@@ -340,6 +348,19 @@ private fun SettingsContent(
                 summary = { Text(text = stringResource(R.string.pref_record_telecom_apps_desc)) },
                 modifier = Modifier.animateItem(),
             )
+        }
+
+        if (recordTelecomApps) {
+            item(key = "voip_split_sides") {
+                SwitchPreference(
+                    checked = voipSplitSides,
+                    onCheckedChange = onVoipSplitSidesChange,
+                    shapes = BetterSegmentedShapes.middle(),
+                    title = { Text(text = stringResource(R.string.pref_voip_split_sides_name)) },
+                    summary = { Text(text = stringResource(R.string.pref_voip_split_sides_desc)) },
+                    modifier = Modifier.animateItem(),
+                )
+            }
         }
 
         item(key = "record_dialing_state") {
@@ -534,7 +555,8 @@ private fun PreviewSettingsScreen() {
                 savedFormat = savedFormat,
                 minDuration = 5,
                 writeMetadata = true,
-                recordTelecomApps = false,
+                recordTelecomApps = true,
+                voipSplitSides = true,
                 recordDialingState = false,
                 notificationOpenDir = false,
                 showLauncherIcon = true,
@@ -548,6 +570,7 @@ private fun PreviewSettingsScreen() {
                 onMinDurationChange = {},
                 onWriteMetadataChange = {},
                 onRecordTelecomAppsChange = {},
+                onVoipSplitSidesChange = {},
                 onRecordDialingStateChange = {},
                 onNotificationOpenDirChange = {},
                 onShowLauncherIconChange = {},
