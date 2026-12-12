@@ -177,7 +177,15 @@ class RecorderThread(
         formatParam = savedFormat.param
         sampleRate = savedFormat.sampleRate ?: format.sampleRateInfo.default
 
-        sources = savedFormat.audioSource.sources
+        // Calls from a VoIP app (eg. WhatsApp) have no modem audio: VOICE_CALL is silent for
+        // them. Record the microphone (left channel) and the VoIP app's playback (right channel).
+        val callPackage = parentCall.details?.accountHandle?.componentName?.packageName
+        sources = if (callPackage != null && callPackage != PHONE_PACKAGE) {
+            Log.i(tag, "VoIP call from $callPackage: recording mic + VoIP playback")
+            arrayOf(MediaRecorder.AudioSource.MIC, VoipCapture.SOURCE_VOIP_DOWNLINK)
+        } else {
+            savedFormat.audioSource.sources
+        }
     }
 
     fun onCallDetailsChanged(call: Call, details: Call.Details) {
@@ -593,10 +601,14 @@ class RecorderThread(
         Log.d(tag, "AudioRecord minimum buffer size: $minBufSize")
 
         val audioRecords = ArrayList<AudioRecord>(sources.size)
+        var voipCapture: VoipCapture? = null
 
         try {
             for (source in sources) {
-                val audioRecord = AudioRecord(
+                val audioRecord = if (source == VoipCapture.SOURCE_VOIP_DOWNLINK) {
+                    voipCapture = VoipCapture(context, sampleRate.toInt())
+                    voipCapture.createAudioRecord()
+                } else AudioRecord(
                     source,
                     sampleRate.toInt(),
                     CHANNEL_CONFIG,
@@ -616,6 +628,7 @@ class RecorderThread(
             }
         } catch (e: Exception) {
             audioRecords.forEach(AudioRecord::release)
+            voipCapture?.close()
             throw e
         }
 
@@ -649,6 +662,7 @@ class RecorderThread(
             }
         } finally {
             audioRecords.forEach(AudioRecord::release)
+            voipCapture?.close()
         }
     }
 
@@ -835,6 +849,7 @@ class RecorderThread(
     }
 
     companion object {
+        private const val PHONE_PACKAGE = "com.android.phone"
         private const val CHANNEL_CONFIG = AudioFormat.CHANNEL_IN_MONO
         private const val ENCODING = AudioFormat.ENCODING_PCM_16BIT
         const val BYTES_PER_SAMPLE = 2
